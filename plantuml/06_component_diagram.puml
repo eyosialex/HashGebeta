@@ -1,0 +1,123 @@
+@startuml 06_component_diagram
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam nodesep 10
+skinparam ranksep 24
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam component {
+  BackgroundColor #F8FAFC
+  BorderColor #1E3A8A
+}
+skinparam package {
+  BorderColor #64748B
+  BackgroundColor #FFFFFF
+}
+skinparam database {
+  BackgroundColor #F0FDF4
+  BorderColor #166534
+}
+
+title **~#GEBETA — UML Component Diagram**
+
+package "Client Layer (Mobile PWA & Role Dashboards)" as ClientLayer {
+  [Student PWA] as C_Student
+  [Lounge Owner\nDashboard] as C_Owner
+  [Lounge Manager\nDashboard] as C_Manager
+  [Receptionist POS\nDashboard] as C_Recep
+  [Delivery Personnel\nDashboard] as C_Driver
+  [Super-Admin\nDashboard] as C_Super
+  [Finance Admin\nDashboard] as C_Finance
+  [Support Admin\nDashboard] as C_Support
+
+  C_Student -[hidden]-> C_Driver
+  C_Owner -[hidden]-> C_Super
+  C_Manager -[hidden]-> C_Finance
+  C_Recep -[hidden]-> C_Support
+}
+
+interface "HTTPS / REST API" as I_REST
+interface "ESC/POS Print" as I_Print
+
+package "Backend Layer (~#GEBETA Application Server)" {
+  [Backend API] as B_API
+
+  package "Core Domain Modules" as CoreModules {
+    [Authentication &\nRBAC Module] as M_Auth
+    [Student Mgmt\nModule] as M_Student
+    [Lounge Mgmt\nModule] as M_Lounge
+    [Menu & Cart\nModule] as M_MenuCart
+    [Order Mgmt\nModule] as M_Order
+    [POS\nModule] as M_POS
+    [Kitchen Ticketing\nModule] as M_Kitchen
+    [Payment Verify\nModule] as M_PayVerify
+    [Subscription Mgmt\nModule] as M_Sub
+    [Delivery Mgmt\nModule] as M_Delivery
+    [Financial Ledger\nModule] as M_Ledger
+    [Review & Complaint\nModule] as M_Review
+    [Notification\nModule] as M_Notify
+    [Reporting &\nAnalytics Module] as M_Report
+    [Audit Logging\nModule] as M_Audit
+
+    M_Auth -[hidden]-> M_POS
+    M_Student -[hidden]-> M_Kitchen
+    M_Lounge -[hidden]-> M_PayVerify
+    M_MenuCart -[hidden]-> M_Sub
+    M_Order -[hidden]-> M_Delivery
+    M_POS -[hidden]-> M_Ledger
+    M_Kitchen -[hidden]-> M_Review
+    M_PayVerify -[hidden]-> M_Notify
+    M_Sub -[hidden]-> M_Report
+    M_Delivery -[hidden]-> M_Audit
+  }
+}
+
+package "Data Layer" {
+  interface "SQL / TLS" as I_SQL
+  interface "Object API (HTTPS)" as I_Obj
+  database "Relational Database\n(PostgreSQL)" as D_Postgres
+  [File / Object Storage\n(Receipts & Menu Images)] as D_Storage
+}
+
+package "External Integrations" {
+  interface "Telegram HTTPS" as I_TG
+  interface "Web Push (VAPID)" as I_Push
+  [Telegram Bot API] as E_TG
+  [Browser Push\nNotification Service] as E_Push
+  [Thermal Printer\nInterface] as E_Printer
+}
+
+' Client to Backend
+ClientLayer --> I_REST : All 8 Clients
+I_REST - B_API
+
+' POS to Thermal Printer
+C_Recep ..> I_Print : Print ticket
+I_Print - E_Printer
+
+' Backend API to Modules
+B_API --> CoreModules : Dispatches authenticated requests
+
+' Key Inter-Module Dependencies
+M_Order ..> M_Sub : <<use>> active sub
+M_Order ..> M_MenuCart : <<use>> single lounge
+M_Order ..> M_Kitchen : <<use>> ticket
+M_PayVerify ..> M_Audit : <<use>> log
+M_Sub ..> M_Ledger : <<use>> 30 ETB fee
+M_Delivery ..> M_Notify : <<use>> dual confirm
+
+' Backend to Data Layer & External Services
+CoreModules --> I_SQL
+I_SQL - D_Postgres
+
+M_PayVerify --> I_Obj
+M_MenuCart --> I_Obj
+M_Sub --> I_Obj
+I_Obj - D_Storage
+
+M_Notify --> I_TG
+I_TG - E_TG
+M_Notify --> I_Push
+I_Push - E_Push
+
+@enduml

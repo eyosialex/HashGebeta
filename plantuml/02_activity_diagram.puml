@@ -1,0 +1,119 @@
+@startuml 02_activity_diagram
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam padding 4
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam activity {
+  BackgroundColor #F8FAFC
+  BorderColor #1E3A8A
+  DiamondBackgroundColor #FEF3C7
+  DiamondBorderColor #B45309
+  StartColor #0F172A
+  EndColor #0F172A
+}
+skinparam swimlane {
+  BorderColor #64748B
+  TitleBackgroundColor #E2E8F0
+}
+
+title **~#GEBETA — Order Placement & Fulfillment Activity Diagram**
+
+|Student|
+start
+:Open ~#GEBETA PWA\nand log in;
+
+|~#GEBETA System|
+:Check account &\nEthiopian-month subscription;
+if (Subscription active?) then ([No])
+  :Request 30 ETB renewal\n(menu browsing allowed);
+  |Student|
+  :Renew subscription;
+  stop
+else ([Yes])
+endif
+
+|Student|
+:Browse lounge & menu;\nselect food items;
+
+|~#GEBETA System|
+if (Same lounge\nin cart?) then ([Different])
+  :Block mixed cart;\nprompt to clear;
+  |Student|
+  :Confirm single-lounge cart;
+else ([Valid])
+endif
+
+|Student|
+:Checkout (Pickup or Delivery)\nand submit order;
+
+|~#GEBETA System|
+:Save order (PENDING_ACCEPTANCE)\n& notify Receptionist;
+
+|Receptionist|
+:Accept or reject order;
+if (Accepted?) then ([No])
+  |~#GEBETA System|
+  :Mark REJECTED &\nnotify Student;
+  stop
+else ([Yes])
+  |~#GEBETA System|
+  :Set ORDER_ACCEPTED;\nassign Kitchen Ticket\n(Color + 001..100);
+endif
+
+|Student|
+:Transfer directly to\nLounge bank account &\nupload payment proof;
+
+|Receptionist|
+:Manually verify\npayment receipt;
+if (Payment valid?) then ([No])
+  |~#GEBETA System|
+  :Notify invalid proof;
+  |Student|
+  if (Retry payment?) then ([Yes])
+    :Re-upload valid proof;
+    detach
+  else ([No])
+    |~#GEBETA System|
+    :Cancel order;
+    stop
+  endif
+else ([Yes])
+  |~#GEBETA System|
+  :Mark VERIFIED &\nlog audit entry;
+endif
+
+|Lounge Kitchen|
+:Prepare food (PREPARING)\nand mark ready;
+
+|~#GEBETA System|
+if (Fulfillment?) then ([Pickup])
+  :Notify READY_FOR_PICKUP;
+  |Student|
+  :Visit lounge &\nshow pickup proof;
+  |Receptionist|
+  :Confirm pickup;
+  |~#GEBETA System|
+  :Mark COMPLETED_PICKUP;\nclose Kitchen Ticket;
+  stop
+else ([Delivery])
+  :Mark READY_FOR_DELIVERY;\ngroup chronologically (10-20);
+  |Lounge Manager|
+  :Assign Delivery Personnel;
+  |~#GEBETA System|
+  :Set DELIVERY_PERSON_ASSIGNED;
+  |Delivery Personnel|
+  :View permitted details;\nconfirm verified payment status;
+  |~#GEBETA System|
+  :Set PAYMENT_STATUS_CONFIRMED;
+  |Delivery Personnel|
+  :Collect & deliver food\n(PICKED_UP_OUT_FOR_DELIVERY);
+  :Submit driver completion\nconfirmation;
+  |Student|
+  :Independently confirm\norder receipt;
+  |~#GEBETA System|
+  :Record dual confirmation;\nmark DELIVERED & close ticket;
+  stop
+endif
+
+@enduml

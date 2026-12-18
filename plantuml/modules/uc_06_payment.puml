@@ -1,0 +1,45 @@
+@startuml uc_06_payment
+left to right direction
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam nodesep 12
+skinparam ranksep 26
+skinparam padding 4
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor #1E3A8A
+  ArrowColor #334155
+}
+skinparam rectangle {
+  BorderColor #0F172A
+  BackgroundColor #FFFFFF
+}
+
+title **6. Payment & Subscription Module — Use Case Diagram**
+
+actor "Student" as Student
+actor "Receptionist" as Receptionist
+actor "Finance Administrator" as FinanceAdmin
+rectangle "~#GEBETA: Payment & Subscription Module" {
+  usecase "Upload Direct Bank\nOrder Payment Receipt" as UC1
+  usecase "Verify Order Payment\nReceipt Manually" as UC2
+  usecase "Resolve Invalid Payment Proof" as UC3
+  usecase "Manage 30 ETB Monthly\nSubscription (Ethiopian Cal.)" as UC4
+  usecase "Verify Subscription Payment" as UC5
+  usecase "Record Audit Log" as UC6
+}
+Student -- UC1
+Student -- UC3
+Student -- UC4
+UC2 -- Receptionist
+UC3 -- Receptionist
+UC5 -- FinanceAdmin
+UC2 ..> UC6 : <<include>>
+UC5 ..> UC6 : <<include>>
+UC3 ..> UC2 : <<extend>>
+
+@enduml

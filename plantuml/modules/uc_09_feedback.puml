@@ -1,0 +1,40 @@
+@startuml uc_09_feedback
+left to right direction
+skinparam shadowing false
+skinparam roundcorner 10
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam nodesep 12
+skinparam ranksep 26
+skinparam padding 4
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor #1E3A8A
+  ArrowColor #334155
+}
+skinparam rectangle {
+  BorderColor #0F172A
+  BackgroundColor #FFFFFF
+}
+
+title **9. Feedback & Support Module — Use Case Diagram**
+
+actor "Student" as Student
+actor "Lounge Manager" as Manager
+actor "Support Administrator" as SupportAdmin
+rectangle "~#GEBETA: Feedback & Support Module" {
+  usecase "Submit Order Review\n(Completed Order)" as UC1
+  usecase "Submit Order Complaint\n(Completed Order)" as UC2
+  usecase "Review Lounge Complaints" as UC3
+  usecase "Manage Support Tickets &\nResolve Escalated Disputes" as UC4
+}
+Student -- UC1
+Student -- UC2
+UC3 -- Manager
+UC3 -- SupportAdmin
+UC4 -- SupportAdmin
+UC4 ..> UC2 : <<extend>>
+
+@enduml

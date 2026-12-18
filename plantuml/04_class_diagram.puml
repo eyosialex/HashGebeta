@@ -1,0 +1,373 @@
+@startuml 04_class_diagram
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam linetype polyline
+skinparam nodesep 10
+skinparam ranksep 18
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam class {
+  BackgroundColor #F8FAFC
+  BorderColor #1E3A8A
+  HeaderBackgroundColor #EFF6FF
+}
+skinparam package {
+  BorderColor #94A3B8
+  BackgroundColor #FFFFFF
+}
+
+title **~#GEBETA — UML Class Diagram**
+
+package "Users & Role Hierarchy" {
+  abstract class User {
+    # userId: UUID
+    # fullName: String
+    # email: String
+    # phoneNumber: String
+    - passwordHash: String
+    # telegramChatId: String
+    # status: UserStatus
+    # createdAt: DateTime
+    + login(credentials): AuthToken
+    + updateProfile(): void
+    + receiveNotification(n: Notification): void
+  }
+
+  class UserRole {
+    - userRoleId: UUID
+    - roleCode: RoleCode
+    - assignedAt: DateTime
+    - isActive: Boolean
+    + activate(): void
+    + revoke(): void
+  }
+
+  class Student {
+    - studentId: UUID
+    - universityStudentId: String
+    - department: String
+    - academicYear: Short
+    - dormitoryBlock: String
+    + browseLounges(): List<Lounge>
+    + placeOrder(cart: Cart): Order
+    + uploadPaymentReceipt(orderId: UUID): PaymentReceipt
+    + confirmDelivery(assignmentId: UUID): void
+    + submitReview(orderId: UUID): Review
+  }
+
+  class LoungeOwner {
+    + updateLoungeBankAccount(): void
+    + createLoungeStaffAccount(): LoungeStaff
+    + approvePriceChange(itemId: UUID): void
+    + viewFinancialReports(): Report
+  }
+
+  class LoungeManager {
+    + manageMenu(loungeId: UUID): void
+    + requestPriceChange(itemId: UUID, price: Decimal): void
+    + createDeliveryBatch(loungeId: UUID): DeliveryBatch
+    + assignDeliveryPersonnel(batchId: UUID, staffId: UUID): void
+    + reassignUncollectedFood(orderId: UUID): Order
+  }
+
+  class Receptionist {
+    + acceptOrRejectOrder(orderId: UUID, accept: Boolean): void
+    + createPOSWalkinOrder(): Order
+    + verifyPaymentReceipt(receiptId: UUID, valid: Boolean): void
+    + assignKitchenTicket(orderId: UUID): KitchenTicket
+    + confirmCustomerPickup(orderId: UUID): void
+  }
+
+  class DeliveryPersonnel {
+    + viewAssignedDeliveries(): List<DeliveryAssignment>
+    + confirmPaymentStatus(assignmentId: UUID): void
+    + updateDeliveryProgress(assignmentId: UUID): void
+    + confirmDeliveryCompletion(assignmentId: UUID): void
+  }
+
+  class SuperAdmin {
+    + onboardLounge(lounge: Lounge): void
+    + verifyLoungeRegistration(loungeId: UUID): void
+    + configurePlatformSettings(): void
+    + inspectTransactions(): List<FinancialLedger>
+  }
+
+  class FinanceAdministrator {
+    + verifySubscriptionPayment(paymentId: UUID): void
+    + manageSubscriptionRecords(): void
+    + reconcileFinancialLedger(): Report
+  }
+
+  class SupportAdministrator {
+    + manageSupportTickets(): List<SupportTicket>
+    + resolveEscalatedDispute(ticketId: UUID): void
+  }
+}
+
+package "Lounge, Menu & Student Preferences" {
+  class Lounge {
+    - loungeId: UUID
+    - name: String
+    - campusZone: String
+    - bankName: String
+    - bankAccountNumber: String
+    - bankAccountHolder: String
+    - ticketColor: String
+    - isOrderingPaused: Boolean
+    - reassignmentThresholdMin: Integer
+    - verificationStatus: LoungeStatus
+    + pauseOrdering(): void
+    + resumeOrdering(): void
+  }
+
+  class LoungeStaff {
+    - loungeStaffId: UUID
+    - staffRole: RoleCode
+    - canApprovePriceChange: Boolean
+    - isActive: Boolean
+    + assignRole(role: RoleCode): void
+  }
+
+  class MenuItem {
+    - menuItemId: UUID
+    - name: String
+    - category: String
+    - priceEtb: Decimal
+    - pendingPriceEtb: Decimal
+    - isAvailable: Boolean
+    - prepTimeMinutes: Short
+    + setAvailability(available: Boolean): void
+    + applyApprovedPrice(): void
+  }
+
+  class SavedLocation {
+    - savedLocationId: UUID
+    - label: String
+    - buildingOrBlock: String
+    - roomOrLandmark: String
+    - isDefault: Boolean
+    + setDefault(): void
+  }
+
+  class StudentFavorite {
+    - favoriteId: UUID
+    - createdAt: DateTime
+  }
+}
+
+package "Cart, Ordering, Kitchen & Direct Payments" {
+  class Cart {
+    - cartId: UUID
+    - loungeId: UUID
+    - updatedAt: DateTime
+    + addItem(item: MenuItem, qty: Int): void
+    + validateSingleLounge(loungeId: UUID): Boolean
+    + clear(): void
+  }
+
+  class CartItem {
+    - cartItemId: UUID
+    - quantity: Integer
+    + updateQuantity(qty: Integer): void
+  }
+
+  class Order {
+    - orderId: UUID
+    - orderNumber: String
+    - orderChannel: OrderChannel
+    - fulfillmentType: FulfillmentType
+    - status: OrderStatus
+    - paymentStatus: PaymentStatus
+    - subtotalEtb: Decimal
+    - deliveryFeeEtb: Decimal
+    - totalEtb: Decimal
+    - createdAt: DateTime
+    + transitionStatus(next: OrderStatus): void
+    + reassignUncollected(reason: String): Order
+  }
+
+  class OrderLine {
+    - orderLineId: UUID
+    - itemNameSnapshot: String
+    - unitPriceEtb: Decimal
+    - quantity: Integer
+    + getLineTotal(): Decimal
+  }
+
+  class KitchenTicket {
+    - kitchenTicketId: UUID
+    - ticketColor: String
+    - ticketNumber: Short
+    - isActive: Boolean
+    - issuedAt: DateTime
+    + formatCode(): String
+    + closeTicket(): void
+  }
+
+  class PaymentReceipt {
+    - paymentReceiptId: UUID
+    - amountClaimedEtb: Decimal
+    - bankReferenceNumber: String
+    - receiptImageKey: String
+    - verificationStatus: PaymentStatus
+    - verifiedAt: DateTime
+    + verify(staff: LoungeStaff, isValid: Boolean): void
+  }
+}
+
+package "Delivery Batching & Fulfillment" {
+  class DeliveryBatch {
+    - deliveryBatchId: UUID
+    - batchCode: String
+    - targetMinOrders: Short
+    - targetMaxOrders: Short
+    - status: BatchStatus
+    - createdAt: DateTime
+    + addEligibleOrder(order: Order): void
+    + dispatch(): void
+  }
+
+  class DeliveryAssignment {
+    - deliveryAssignmentId: UUID
+    - sequenceInBatch: Short
+    - assignmentStatus: AssignmentStatus
+    - paymentStatusConfirmedAt: DateTime
+    - deliveryPersonConfirmedAt: DateTime
+    - studentConfirmedAt: DateTime
+    - deliveredAt: DateTime
+    + confirmDualCompletion(): Boolean
+  }
+}
+
+package "Subscriptions, Finance, Feedback & Governance" {
+  class Subscription {
+    - subscriptionId: UUID
+    - ethiopianYear: Short
+    - ethiopianMonth: Short
+    - monthlyFeeEtb: Decimal
+    - startsAt: Date
+    - endsAt: Date
+    - status: SubscriptionStatus
+    + isActiveOn(date: Date): Boolean
+  }
+
+  class SubscriptionPayment {
+    - subscriptionPaymentId: UUID
+    - amountEtb: Decimal
+    - transactionReference: String
+    - receiptImageKey: String
+    - verificationStatus: PaymentStatus
+    + approve(admin: FinanceAdministrator): void
+  }
+
+  class FinancialLedger {
+    - ledgerEntryId: UUID
+    - entryType: LedgerEntryType
+    - amountEtb: Decimal
+    - holdsEscrow: Boolean
+    - description: String
+    - recordedAt: DateTime
+    + recordEntry(): void
+  }
+
+  class Review {
+    - reviewId: UUID
+    - rating: Short
+    - comment: String
+    - createdAt: DateTime
+  }
+
+  class Complaint {
+    - complaintId: UUID
+    - category: String
+    - description: String
+    - status: ComplaintStatus
+    + escalate(): SupportTicket
+  }
+
+  class SupportTicket {
+    - supportTicketId: UUID
+    - subject: String
+    - priority: String
+    - status: TicketStatus
+    + resolve(summary: String): void
+  }
+
+  class Notification {
+    - notificationId: UUID
+    - channel: NotificationChannel
+    - title: String
+    - body: String
+    - isRead: Boolean
+    + markRead(): void
+  }
+
+  class AuditLog {
+    - auditLogId: UUID
+    - action: String
+    - entityType: String
+    - entityId: UUID
+    - previousState: JSON
+    - newState: JSON
+    - createdAt: DateTime
+  }
+}
+
+' Inheritance
+User <|-- Student
+User <|-- LoungeOwner
+User <|-- LoungeManager
+User <|-- Receptionist
+User <|-- DeliveryPersonnel
+User <|-- SuperAdmin
+User <|-- FinanceAdministrator
+User <|-- SupportAdministrator
+
+' User & Role / Logs / Notifications
+User "1" *-- "1..*" UserRole : holds >
+User "1" -- "0..*" Notification : receives >
+User "1" -- "0..*" AuditLog : generates >
+User "1" -- "0..*" SupportTicket : creates/handles >
+
+' Lounge & Staff & Menu
+LoungeOwner "1" -- "1..*" Lounge : owns >
+Lounge "1" *-- "1..*" LoungeStaff : employs >
+User "1" -- "0..*" LoungeStaff : assigned as >
+Lounge "1" *-- "0..*" MenuItem : offers >
+
+' Student Cart, Favorites, Locations & Subscriptions
+Student "1" *-- "0..1" Cart : owns >
+Cart "1" *-- "0..*" CartItem : contains >
+MenuItem "1" -- "0..*" CartItem : referenced by >
+Lounge "0..1" -- "0..*" Cart : scopes >
+Student "1" *-- "0..*" SavedLocation : saves >
+Student "1" *-- "0..*" StudentFavorite : bookmarks >
+Student "1" *-- "0..*" Subscription : has history >
+Subscription "1" *-- "0..*" SubscriptionPayment : paid via >
+
+' Orders, OrderLines, KitchenTicket, PaymentReceipt
+Student "1" -- "0..*" Order : places >
+Lounge "1" -- "0..*" Order : fulfills >
+Order "1" *-- "1..*" OrderLine : contains >
+MenuItem "1" -- "0..*" OrderLine : referenced in >
+Order "1" *-- "0..1" KitchenTicket : assigned >
+Order "1" *-- "0..*" PaymentReceipt : has evidence >
+Receptionist "1" -- "0..*" PaymentReceipt : verifies >
+Receptionist "1" -- "0..*" Order : creates POS / accepts >
+
+' Delivery Batching & Dual Confirmation
+Lounge "1" -- "0..*" DeliveryBatch : organizes >
+LoungeManager "1" -- "0..*" DeliveryBatch : manages >
+DeliveryBatch "1" o-- "1..20" Order : groups ready >
+DeliveryBatch "1" *-- "0..*" DeliveryAssignment : tracks >
+Order "1" -- "0..1" DeliveryAssignment : assigned via >
+DeliveryPersonnel "1" -- "0..*" DeliveryAssignment : delivers >
+
+' Reviews, Complaints, Financial Ledger
+Order "1" -- "0..1" Review : receives >
+Order "1" -- "0..*" Complaint : associated with >
+Complaint "0..1" -- "0..1" SupportTicket : escalates to >
+SubscriptionPayment "0..1" -- "0..*" FinancialLedger : records >
+Order "0..1" -- "0..*" FinancialLedger : reports non-escrow >
+
+@enduml
